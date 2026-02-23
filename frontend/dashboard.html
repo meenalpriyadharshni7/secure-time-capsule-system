@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Dashboard</title>
+<link rel="stylesheet" href="css/style.css">
+<style>
+
+body {
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    margin: 0;
+    font-family: Arial, sans-serif;
+    color: white;
+}
+
+.topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 40px;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(8px);
+}
+
+.top-actions button {
+    margin-left: 15px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    transition: 0.3s ease;
+}
+
+.create-btn {
+    background: #4CAF50;
+    color: white;
+}
+
+.logout-btn {
+    background: #e53935;
+    color: white;
+}
+
+.capsule-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 25px;
+    padding: 40px;
+}
+
+.capsule-card {
+    background: rgba(255,255,255,0.08);
+    padding: 20px;
+    border-radius: 15px;
+    backdrop-filter: blur(10px);
+    transition: 0.3s ease;
+}
+
+.capsule-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+}
+
+.status {
+    font-weight: bold;
+    margin-top: 10px;
+}
+
+.status.LOCKED { color: #ff9800; }
+.status.UNLOCKABLE { color: #00c3ff; }
+.status.OPENED { color: #4CAF50; }
+
+.open-btn {
+    margin-top: 15px;
+    padding: 8px 15px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    background: #2196F3;
+    color: white;
+}
+
+.disabled-btn {
+    background: gray;
+    cursor: not-allowed;
+}
+
+.modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    justify-content: center;
+    align-items: center;
+}
+
+.modal-content {
+    background: #222;
+    padding: 30px;
+    border-radius: 15px;
+    width: 500px;
+    max-height: 80vh;
+    overflow-y: auto;
+}
+
+.close-btn {
+    margin-top: 20px;
+    padding: 6px 12px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    background: #e53935;
+    color: white;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="topbar">
+    <h2>My Time Capsules</h2>
+    <div class="top-actions">
+        <button class="create-btn" onclick="goToCreate()">+ Create Capsule</button>
+        <button class="logout-btn" onclick="logout()">Logout</button>
+    </div>
+</div>
+
+<div class="capsule-grid" id="capsuleContainer"></div>
+
+<div class="modal" id="modal">
+    <div class="modal-content">
+        <h3 id="modalTitle"></h3>
+        <div id="modalContent"></div>
+        <button class="close-btn" onclick="closeModal()">Close</button>
+    </div>
+</div>
+
+<script src="js/api.js"></script>
+
+<script>
+
+async function loadCapsules(){
+    const token = getToken();
+
+    const res = await fetch(API + "/capsules/",{
+        headers:{ "Authorization":"Bearer "+token }
+    });
+
+    const data = await res.json();
+    const container = document.getElementById("capsuleContainer");
+    container.innerHTML = "";
+
+    data.forEach(capsule => {
+
+        const unlockTime = new Date(capsule.unlock_at).toLocaleString();
+
+        const card = document.createElement("div");
+        card.className = "capsule-card";
+
+        card.innerHTML = `
+            <h3>${capsule.title}</h3>
+            <p><strong>Unlock Time:</strong> ${unlockTime}</p>
+            <p class="status ${capsule.status}">${capsule.status}</p>
+        `;
+
+        const btn = document.createElement("button");
+        btn.className = "open-btn";
+
+        if(capsule.status === "LOCKED"){
+            btn.innerText = "Locked";
+            btn.disabled = true;
+            btn.classList.add("disabled-btn");
+        }
+        else{
+            btn.innerText = capsule.status === "OPENED" ? "View Again" : "Open";
+            btn.onclick = () => openCapsule(capsule.id);
+        }
+
+        card.appendChild(btn);
+        container.appendChild(card);
+    });
+}
+
+async function openCapsule(id){
+
+    const token = getToken();
+
+    const res = await fetch(API + `/capsules/${id}/open`,{
+        headers:{ "Authorization":"Bearer "+token }
+    });
+
+    const data = await res.json();
+
+    if(!res.ok){
+        alert(data.detail);
+        return;
+    }
+
+    const modalContent = document.getElementById("modalContent");
+    modalContent.innerHTML = "";
+
+    document.getElementById("modalTitle").innerText = data.title;
+    modalContent.innerHTML += `<p>${data.content}</p>`;
+
+    if(data.media_available){
+
+        const mediaRes = await fetch(API + `/capsules/${id}/media`,{
+            headers:{ "Authorization":"Bearer "+token }
+        });
+
+        const blob = await mediaRes.blob();
+        const mediaUrl = URL.createObjectURL(blob);
+
+        if(data.media_type && data.media_type.startsWith("image")){
+            modalContent.innerHTML += `
+                <img src="${mediaUrl}"
+                     style="width:100%; margin-top:15px; border-radius:12px; object-fit:contain;">
+            `;
+        }
+
+        else if(data.media_type && data.media_type.startsWith("video")){
+            modalContent.innerHTML += `
+                <video controls
+                       style="width:100%; margin-top:15px; border-radius:12px;">
+                    <source src="${mediaUrl}">
+                </video>
+            `;
+        }
+
+        else{
+            modalContent.innerHTML += `
+                <br><a href="${mediaUrl}" download>Download Media</a>
+            `;
+        }
+    }
+
+    document.getElementById("modal").style.display = "flex";
+    loadCapsules();
+}
+
+function closeModal(){
+    document.getElementById("modal").style.display = "none";
+}
+
+function goToCreate(){
+    window.location.href = "capsules.html";
+}
+
+window.onload = loadCapsules;
+
+</script>
+
+</body>
+</html>

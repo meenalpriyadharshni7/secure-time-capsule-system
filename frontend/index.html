@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Secure Time Capsule</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="navbar">
+<div class="logo">Secure Time Capsule</div>
+<div class="nav-links">
+<span onclick="location.href='register.html'">Register</span>
+</div>
+</div>
+
+<div class="container">
+<div class="card">
+<h2>Login</h2>
+<input type="email" id="email" placeholder="Email" required>
+<input type="password" id="password" placeholder="Password" required>
+<button onclick="login()">Login</button>
+</div>
+</div>
+
+<script src="js/api.js"></script>
+
+<script>
+async function login(){
+    const email = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value.trim();
+
+    if(!email || !password){
+        alert("All fields required");
+        return;
+    }
+
+    const formData = new URLSearchParams();
+    formData.append("username", email);
+    formData.append("password", password);
+
+    const res = await fetch(API+"/auth/login",{
+        method:"POST",
+        headers:{ "Content-Type":"application/x-www-form-urlencoded"},
+        body:formData
+    });
+
+    if(!res.ok){
+        alert("Invalid credentials");
+        return;
+    }
+
+    const data = await res.json();
+    localStorage.setItem("token", data.access_token);
+
+    window.location.href="dashboard.html";
+}
+</script>
+
+</body>
+</html>

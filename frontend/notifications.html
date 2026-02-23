@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Notifications</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="navbar">
+    <div class="logo">Notifications</div>
+    <div class="nav-links">
+        <span onclick="location.href='dashboard.html'">Dashboard</span>
+        <span onclick="location.href='capsules.html'">Capsules</span>
+        <span onclick="location.href='reminders.html'">Reminders</span>
+        <span onclick="logout()">Logout</span>
+    </div>
+</div>
+
+<div class="container">
+    <div class="card">
+        <h3>Your Notifications</h3>
+        <div id="notificationList"></div>
+    </div>
+</div>
+
+<script src="js/api.js"></script>
+
+<script>
+if(!getToken()){
+    window.location.href="index.html";
+}
+
+const API = "http://127.0.0.1:8000";
+
+async function loadNotifications(){
+    const res = await fetch(API+"/notifications/",{
+        headers:{ "Authorization":"Bearer "+getToken() }
+    });
+
+    const data = await res.json();
+    const container = document.getElementById("notificationList");
+    container.innerHTML = "";
+
+    if(data.length === 0){
+        container.innerHTML = "<p>No notifications yet.</p>";
+        return;
+    }
+
+    data.forEach(note => {
+        container.innerHTML += `
+            <div style="
+                margin-bottom:15px;
+                padding:15px;
+                border-radius:12px;
+                background:${note.is_read ? 'rgba(255,255,255,0.08)' : 'rgba(157,78,221,0.3)'};
+            ">
+                <strong>${note.message}</strong><br>
+                <small>${new Date(note.created_at).toLocaleString()}</small>
+            </div>
+        `;
+    });
+}
+
+loadNotifications();
+</script>
+
+</body>
+</html>

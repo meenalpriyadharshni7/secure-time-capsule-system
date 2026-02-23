@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Verify OTP</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="navbar">
+    <div class="logo">Secure Time Capsule</div>
+</div>
+
+<div class="container">
+    <div class="card">
+        <h2>Verify OTP</h2>
+
+        <input id="otp" type="text" placeholder="Enter 6-digit OTP" required>
+
+        <button onclick="verifyOTP()">Verify</button>
+    </div>
+</div>
+
+<script>
+async function verifyOTP(){
+    try {
+        const email = localStorage.getItem("email");
+        const otp = document.getElementById("otp").value;
+
+        if (!email) {
+            alert("Email not found. Please register again.");
+            window.location.href = "register.html";
+            return;
+        }
+
+        if (!otp) {
+            alert("Please enter OTP");
+            return;
+        }
+
+        const res = await fetch("http://127.0.0.1:8000/auth/verify-otp", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                email: email,
+                otp: otp
+            })
+        });
+
+        if (!res.ok) {
+            alert("Invalid or expired OTP");
+            return;
+        }
+
+        alert("Phone verified successfully!");
+        window.location.href = "index.html";
+
+    } catch (err) {
+        console.error(err);
+        alert("Something went wrong.");
+    }
+}
+</script>
+
+</body>
+</html>

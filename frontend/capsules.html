@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Create Capsule</title>
+<link rel="stylesheet" href="css/style.css">
+
+<style>
+body {
+    background: linear-gradient(135deg, #141E30, #243B55);
+    margin: 0;
+    font-family: Arial, sans-serif;
+    color: white;
+}
+
+.container {
+    display: flex;
+    justify-content: center;
+    margin-top: 60px;
+}
+
+.card {
+    width: 400px;
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(12px);
+    padding: 30px;
+    border-radius: 15px;
+    transition: 0.3s ease;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+}
+
+.card input,
+.card textarea {
+    width: 100%;
+    padding: 10px;
+    margin: 10px 0;
+    border-radius: 8px;
+    border: none;
+    outline: none;
+}
+
+.card textarea {
+    resize: none;
+    height: 100px;
+}
+
+.create-btn {
+    width: 100%;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    background: #4CAF50;
+    color: white;
+    cursor: pointer;
+    transition: 0.3s ease;
+}
+
+.create-btn:hover {
+    background: #43a047;
+    transform: scale(1.05);
+}
+</style>
+</head>
+
+<body>
+
+<div class="navbar">
+<div class="logo">Create Capsule</div>
+<div class="nav-links">
+<span onclick="location.href='dashboard.html'">Dashboard</span>
+<span onclick="logout()">Logout</span>
+</div>
+</div>
+
+<div class="container">
+<div class="card">
+<h3>Create Capsule</h3>
+
+<form id="form">
+
+<input name="title" id="title" placeholder="Title" required>
+
+<textarea name="content" id="content" placeholder="Write your message..." required></textarea>
+
+<input type="datetime-local" id="unlock_at" required>
+
+<input type="file" name="file">
+
+<button type="submit" class="create-btn">Create Capsule</button>
+
+</form>
+
+</div>
+</div>
+
+<script src="js/api.js"></script>
+
+<script>
+
+document.getElementById("form").onsubmit = async function(e){
+    e.preventDefault();
+
+    const title = document.getElementById("title").value.trim();
+    const content = document.getElementById("content").value.trim();
+    const unlockLocal = document.getElementById("unlock_at").value;
+
+    if(!title || !content || !unlockLocal){
+        alert("All fields are required");
+        return;
+    }
+
+    const unlockISO = new Date(unlockLocal).toISOString();
+
+    const formData = new FormData();
+    formData.append("title", title);
+    formData.append("content", content);
+    formData.append("unlock_at", unlockISO);
+
+    const fileInput = document.querySelector('input[name="file"]');
+    if(fileInput.files.length > 0){
+        formData.append("file", fileInput.files[0]);
+    }
+
+    const res = await fetch(API + "/capsules/", {
+        method: "POST",
+        headers: {
+            "Authorization": "Bearer " + getToken()
+        },
+        body: formData
+    });
+
+    const data = await res.json();
+
+    if(!res.ok){
+        alert(data.detail || "Error creating capsule");
+        return;
+    }
+
+    alert("Capsule Created Successfully 🎉");
+    window.location.href = "dashboard.html";
+};
+
+// Prevent selecting past date
+document.getElementById("unlock_at").min =
+    new Date().toISOString().slice(0,16);
+
+</script>
+
+</body>
+</html>
